@@ -175,7 +175,7 @@ cards:
         extend_to: false
         opacity: 0
         stroke_width: 1
-      - entity: sensor.audio_sentinel_noise_floor
+      - entity: sensor.audio_sentinel_noise_floor_throttled
         name: Noise Floor
         type: line
         color: "#78909C"

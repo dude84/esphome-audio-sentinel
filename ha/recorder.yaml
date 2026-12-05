@@ -1,0 +1,38 @@
+# Home Assistant recorder + throttled noise floor — add to configuration.yaml.
+#
+# The device publishes several fast sensors (live peak, noise floor, thresholds).
+# Recording them raw floods the database. What the long (4 h) chart needs is
+# history for two things only:
+#   - sensor.audio_sentinel_peak_db_events — already sparse (on-device peak-hold
+#     + delta filter), recorded as-is;
+#   - the noise floor — recorded through a 1-sample/min mirror (below), not raw.
+# The short (5 min) chart never reads history: its data_generator keeps an
+# in-browser buffer back-filled from the device (see ha/rest_command.yaml).
+#
+# Slugs assume the default `name: audio-sentinel`.
+
+# 1) Throttled mirror of the noise floor -> sensor.audio_sentinel_noise_floor_throttled
+#    (goes under `sensor:` — merge into an existing `sensor:` list / sensor.yaml)
+sensor:
+  - platform: filter
+    name: Audio Sentinel Noise Floor Throttled
+    unique_id: audio_sentinel_noise_floor_throttled
+    entity_id: sensor.audio_sentinel_noise_floor
+    filters:
+      - filter: time_throttle
+        window_size: "00:01:00"
+
+# 2) Record only what the 4 h chart reads; drop the rest of the device's entities.
+#    `include.entities` wins over `exclude.entity_globs`, so the two charted
+#    sensors are kept while the glob drops everything else from the device.
+#    Merge into your existing `recorder:` block.
+recorder:
+  include:
+    entities:
+      - sensor.audio_sentinel_peak_db_events
+      - sensor.audio_sentinel_noise_floor_throttled
+  exclude:
+    entity_globs:
+      - sensor.audio_sentinel_*          # live dB, raw noise floor, thresholds
+      - binary_sensor.audio_sentinel_*   # optional: keep if you want squawk/cry history
+      - number.audio_sentinel_*          # optional: threshold sliders

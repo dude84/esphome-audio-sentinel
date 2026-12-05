@@ -111,6 +111,7 @@ audio-sentinel/              # reusable library, namespaced so it never clashes 
 ha/
   dashboard.yaml             # ApexCharts card (short + long window)
   rest_command.yaml          # HA rest_command that calls /api/audio_buffer
+  recorder.yaml              # throttled noise-floor sensor + recorder include/exclude (4 h chart history)
 secrets.yaml.example         # template — copy to secrets.yaml (git-ignored)
 ```
 
@@ -178,7 +179,12 @@ working tree — no fetch), then commit, tag a new release, and bump the device 
    your **`/config/configuration.yaml`** (set the host to your device IP). If you
    already have a `rest_command:` key, merge the entry under it. **Restart HA.**
    This is what the chart calls to back-fill history (see *On-device buffer API*).
-3. **Chart card:** in a dashboard choose **Edit → Add card → Manual**, paste the
+3. **Recorder + throttled noise floor:** merge `ha/recorder.yaml` into
+   **`/config/configuration.yaml`**: the `filter` sensor goes under `sensor:`, the
+   include/exclude under `recorder:`. The 4 h chart reads its noise floor from
+   `sensor.audio_sentinel_noise_floor_throttled` (one sample a minute). The raw
+   sensors stay out of the database. **Restart HA.**
+4. **Chart card:** in a dashboard choose **Edit → Add card → Manual**, paste the
    contents of `ha/dashboard.yaml`, and save. (Or add it under `cards:` in a
    YAML-mode dashboard.)
 
@@ -191,7 +197,8 @@ Entities published (slugs assume the default `name: audio-sentinel`):
 | Entity | Purpose |
 |--------|---------|
 | `sensor.audio_sentinel_peak_db_live` | live peak (short window) |
-| `sensor.audio_sentinel_noise_floor` | adaptive noise floor |
+| `sensor.audio_sentinel_noise_floor` | adaptive noise floor (live chart) |
+| `sensor.audio_sentinel_noise_floor_throttled` | HA-side 1/min mirror (from `ha/recorder.yaml`) — long chart + history |
 | `sensor.audio_sentinel_peak_db_events` | peak-hold events (long window, statistics) |
 | `sensor.audio_sentinel_squawk_threshold` / `_cry_threshold` | threshold guide lines |
 | `binary_sensor.audio_sentinel_squawk` / `_cry` | alarm triggers (device_class: sound) |
